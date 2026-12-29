@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Password Strength Checker & Generator</title>
+<style>body{font-family:system-ui;background:#101418;color:#eee;display:grid;place-items:center;min-height:100vh;margin:0}.card{background:#1a2129;padding:28px;border-radius:16px;width:min(460px,92vw)}input{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#0d1117;color:#fff;box-sizing:border-box}.row{display:flex;gap:8px;margin-top:10px}button{flex:1;padding:10px;border:0;border-radius:10px;background:#238636;color:#fff;cursor:pointer}button.alt{background:#30363d}.bar{height:10px;background:#333;border-radius:99px;margin:14px 0;overflow:hidden}.fill{height:100%;width:0;transition:.3s}li{color:#9fb0c3}.ok{color:#3fb950}.warn{color:#f85149}</style></head>
+<body><div class="card"><h2>Password Strength Checker</h2>
+<input id="pw" type="password" placeholder="Type a password (never sent anywhere)">
+<div class="row"><button class="alt" id="toggle">Show</button><button id="gen">Generate strong password</button><button class="alt" id="copy">Copy</button></div>
+<div class="bar"><div class="fill" id="fill"></div></div><b id="label">Start typing</b>
+<ul id="rules"></ul><p id="meta"></p></div>
+<script>
+const common=new Set(["password","123456","123456789","qwerty","password123","111111","abc123","letmein","admin","iloveyou","pakistan","cricket"]);
+const rules=[["At least 12 characters",p=>p.length>=12],["Uppercase letter",p=>/[A-Z]/.test(p)],["Lowercase letter",p=>/[a-z]/.test(p)],["Number",p=>/\d/.test(p)],["Symbol",p=>/[^A-Za-z0-9]/.test(p)],["Not a common password",p=>p.length>0&&!common.has(p.toLowerCase())]];
+function entropy(p){let pool=(/[a-z]/.test(p)?26:0)+(/[A-Z]/.test(p)?26:0)+(/\d/.test(p)?10:0)+(/[^A-Za-z0-9]/.test(p)?32:0);return pool?p.length*Math.log2(pool):0}
+function update(){const p=pw.value,passed=rules.filter(r=>r[1](p)).length,bits=entropy(p);
+fill.style.width=(passed/rules.length*100)+"%";fill.style.background=passed<3?"#f85149":passed<5?"#d29922":"#3fb950";
+label.textContent=p?["Very weak","Weak","Weak","Fair","Good","Strong","Excellent"][passed]:"Start typing";
+document.getElementById('rules').innerHTML=rules.map(r=>`<li class="${r[1](p)?'ok':''}">${r[1](p)?'✓':'○'} ${r[0]}</li>`).join('');
+let years=Math.pow(2,bits)/1e10/31557600;
+meta.innerHTML=p?`Entropy: <b>${bits.toFixed(1)} bits</b> · Estimated crack time: <b>${years<1?'under a year':years.toExponential(1)+' years'}</b>${common.has(p.toLowerCase())?' <span class="warn">· This is a commonly used password!</span>':''}`:"";}
+pw.oninput=update;
+toggle.onclick=()=>{pw.type=pw.type==="password"?"text":"password";toggle.textContent=pw.type==="password"?"Show":"Hide"};
+gen.onclick=()=>{const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";let out="";const a=new Uint32Array(16);crypto.getRandomValues(a);a.forEach(n=>out+=chars[n%chars.length]);pw.value=out;pw.type="text";toggle.textContent="Hide";update()};
+copy.onclick=()=>navigator.clipboard.writeText(pw.value);
+update();
+</script></body></html>
